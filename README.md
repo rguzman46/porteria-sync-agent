@@ -161,7 +161,7 @@ actual solo acepta `ppk_…`.
 
 Para el técnico que llega sin el bloque copiado: baja `install.ps1` de la
 release que fija la plataforma (hoy
-[`agent-v1.7.9`](https://github.com/rguzman46/porteria-sync-agent/releases/tag/agent-v1.7.9)),
+[`agent-v1.7.10`](https://github.com/rguzman46/porteria-sync-agent/releases/tag/agent-v1.7.10)),
 abre PowerShell **como administrador** en esa carpeta y:
 
 ```powershell
@@ -231,7 +231,7 @@ alguien pega como administrador.
 
 ```powershell
 mkdir C:\PorteriaAgent; cd C:\PorteriaAgent
-# Descarga porteria-agent.exe de la release que fija la plataforma (hoy agent-v1.7.9; no de latest)
+# Descarga porteria-agent.exe de la release que fija la plataforma (hoy agent-v1.7.10; no de latest)
 Copy-Item config.example.yaml config.yaml
 notepad config.yaml            # token, device_token, IP y credenciales de la cámara
 New-NetFirewallRule -DisplayName 'Porteria Sync Agent - receptor LPR' -Direction Inbound -Protocol TCP -LocalPort 8787 -RemoteAddress <IP de la cámara> -Action Allow
@@ -549,7 +549,7 @@ En PowerShell como administrador (la carpeta no la lee nadie más):
 Get-Content C:\PorteriaAgent\agent.log -Tail 50
 Get-Content C:\PorteriaAgent\agent.log -Wait
 curl http://localhost:8787/health
-# → {"ok":true,"agent_version":"1.7.9","queue_items":0,"queue_bytes":0,...}
+# → {"ok":true,"agent_version":"1.7.10","queue_items":0,"queue_bytes":0,...}
 ```
 
 ### Probar el receptor a mano
@@ -577,13 +577,13 @@ Contra la plataforma real (verifica los nombres de los campos del latido):
 
 Todo es automático menos decidir el número:
 
-1. En el PR, sube `AgentVersion` en `cloud.go` (p. ej. `1.7.9` → `1.7.10`) y
+1. En el PR, sube `AgentVersion` en `cloud.go` (p. ej. `1.7.10` → `1.7.11`) y
    agrega su fila abajo.
 2. El CI (`ci.yml`) corre en el PR: `go vet`, `go test` —que incluye las
    pruebas de los guiones: ASCII, sin `exit`, comprobaciones que la release no
    anula— y lee los guiones armados con **Windows PowerShell 5.1** en un
    Windows real, como archivo y como los entrega `irm`.
-3. Al mergear, `release.yml` ve que `agent-v1.7.10` no existe y la publica:
+3. Al mergear, `release.yml` ve que `agent-v1.7.11` no existe y la publica:
    compila, prueba, arma los guiones y crea el tag. Un merge sin cambio de
    versión no publica nada.
 4. La plataforma **no** la toma sola, a propósito: una portería instala la
@@ -596,6 +596,7 @@ Todo es automático menos decidir el número:
 
 | Versión | Lo que añade |
 |---|---|
+| **v1.7.10** | La URL que el instalador pide poner en la cámara lleva la IP de este PC por la que Windows alcanza la cámara (`Find-NetRoute`). Antes era la primera IPv4 de la lista: en un PC con VirtualBox salía 192.168.56.1 y la cámara nunca habría llegado. |
 | **v1.7.9** | **Seguridad.** El instalador deja `C:\PorteriaAgent` solo para Administradores y SYSTEM: hasta la v1.7.8 heredaba «Usuarios autenticados: Modificar» de `C:\`, y cualquier usuario del PC podía cambiar el `.exe` que corre como SYSTEM. Volver a pegar el bloque corrige un PC ya instalado. |
 | **v1.7.8** | El `agent.log` se escribe también cuando el agente corre como servicio. Hasta la v1.7.7 quedaba vacío: el servicio de Windows no tiene consola, escribir en ella fallaba y eso cortaba la escritura al archivo. |
 | **v1.7.7** | La página local nombra todas las causas del 401: además de un equipo borrado o con token nuevo, una llave desactivada o vencida. La v1.7.6 nombraba solo las dos primeras. |
