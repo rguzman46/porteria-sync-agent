@@ -573,8 +573,29 @@ Write-Host "    2. Estado y datos del equipo: abre http://localhost:$ReceiverPor
 Write-Host "    3. En el panel del conjunto: $CloudUrl/lpr"
 Write-Host "       (el equipo debe pasar a 'en línea' en un minuto)"
 Write-Host "    4. En la cámara, apunta el envío de eventos a:"
-$ipLocal = (Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object { $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' } | Select-Object -First 1).IPAddress
-if (-not $ipLocal) { $ipLocal = '<IP de este PC>' }
+# La IP de este PC que ve la cámara: la de la interfaz por la que Windows la
+# alcanza (Find-NetRoute). La primera IPv4 de la lista no sirve: en un PC con
+# VirtualBox, Hyper-V o VPN suele ser la de un adaptador virtual
+# (192.168.56.1), y la cámara nunca llegaría ahí. Sin la IP de la cámara, la
+# de la interfaz con puerta de enlace; si no, que el técnico la ponga.
+function Get-IpQueVeLaCamara([string]$camara) {
+    if ($camara) {
+        try {
+            $ruta = Find-NetRoute -RemoteIPAddress $camara -ErrorAction Stop |
+                Where-Object { $_.CimClass.CimClassName -eq 'MSFT_NetIPAddress' -and $_.AddressFamily -eq 2 } |
+                Select-Object -First 1
+            if ($ruta -and $ruta.IPAddress -notlike '127.*') { return $ruta.IPAddress }
+        } catch { }
+    }
+    try {
+        $conPuerta = Get-NetIPConfiguration -ErrorAction Stop |
+            Where-Object { $_.IPv4DefaultGateway -and $_.NetAdapter.Status -eq 'Up' } |
+            Select-Object -First 1
+        if ($conPuerta) { return @($conPuerta.IPv4Address)[0].IPAddress }
+    } catch { }
+    return '<IP de este PC>'
+}
+$ipLocal = Get-IpQueVeLaCamara $CameraHost
 $familiaOTipo = if ($VendorFamily) { $VendorFamily } else { $CameraType }
 switch -Wildcard ($familiaOTipo) {
     'hikvision_dsk1t*' { Write-Host "       http://${ipLocal}:$ReceiverPort/acs-event  (HTTP Listening del terminal)" }
